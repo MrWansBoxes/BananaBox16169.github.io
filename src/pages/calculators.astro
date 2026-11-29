@@ -1,0 +1,106 @@
+---
+import Base from "../layouts/Base.astro";
+import BeltCalculator from "../components/BeltCalculator.astro";
+import TrajectoryCalculator from "../components/TrajectoryCalculator.astro";
+---
+<Base title="Calculators" description="GT2 belt and pollen trajectory calculators from FTC Team 16169 Banana Box.">
+  <section class="wrap pagehead">
+    <p class="eyebrow">Tools</p>
+    <h1>Calculators</h1>
+    <p>Quick engineering math we use while building. Everything runs in your browser.</p>
+    <nav class="calc-jump" aria-label="Calculators on this page">
+      <a class="btn btn--ghost" href="#belt">GT2 belt</a>
+      <a class="btn btn--ghost" href="#trajectory">Pollen trajectory</a>
+    </nav>
+  </section>
+
+  <section id="belt" class="wrap section section--flush-top calc-section">
+    <BeltCalculator />
+  </section>
+
+  <section id="trajectory" class="section section--paper2 calc-section">
+    <div class="wrap">
+      <TrajectoryCalculator />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .calc-jump { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 1.6rem; }
+  .calc-section { scroll-margin-top: 80px; }
+</style>
+
+<style is:global>
+  /* Shared calculator styles (used by BeltCalculator + TrajectoryCalculator) */
+  .calc__head { margin-bottom: 1.6rem; }
+  .calc__head p { color: var(--bruise); max-width: 64ch; margin: 0.8rem 0 0; }
+  .calc {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: clamp(1.2rem, 3vw, 2rem); align-items: start;
+  }
+  .calc__panel {
+    background: var(--paper); border: 2px solid var(--ink);
+    border-radius: var(--radius); padding: var(--panel-pad);
+  }
+  .calc__panel--out { box-shadow: var(--shadow-card); }
+  .calc__panel h3 { margin-bottom: 1rem; }
+  .calc__panel h3 + .calc__fields { margin-top: 0; }
+  .calc__sub {
+    font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600;
+    letter-spacing: 0.1em; text-transform: uppercase; color: var(--bruise);
+    margin: 1.4rem 0 0.7rem; padding-top: 1.1rem; border-top: 1.5px dashed var(--line);
+  }
+  .calc__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 1rem; }
+  .calc__field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+  .calc__field--wide { grid-column: 1 / -1; }
+  .calc__field label, .calc__label {
+    font-family: var(--font-mono); font-size: 0.74rem; font-weight: 500;
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--bruise);
+  }
+  .calc__field input, .calc__field select {
+    width: 100%; font: inherit; font-family: var(--font-mono); font-size: 1rem;
+    color: var(--ink); background: var(--paper-2);
+    border: 2px solid var(--ink); border-radius: var(--radius); padding: 0.5em 0.7em;
+  }
+  .calc__field input:focus, .calc__field select:focus { outline: 3px solid var(--peel); outline-offset: 1px; }
+  .calc__field input[aria-invalid="true"] { border-color: #B3261E; }
+  .calc__check { display: flex; align-items: center; gap: 0.6ch; font-size: 0.95rem; cursor: pointer; }
+  .calc__check input { width: 1.1rem; height: 1.1rem; accent-color: var(--peel-deep); }
+  .calc__hint { font-size: 0.85rem; color: var(--bruise); margin: 0.7rem 0 0; }
+  .calc__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
+  .calc__actions .btn { cursor: pointer; padding: 0.65em 1em; font-size: 0.78rem; }
+
+  .calc__results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; margin: 0; }
+  .calc__result {
+    border: 1.5px solid var(--line); border-radius: var(--radius);
+    padding: 0.7rem 0.9rem; min-width: 0;
+  }
+  .calc__result--hero { grid-column: 1 / -1; background: var(--peel); border-color: var(--ink); color: #1B1A17; }
+  .calc__result.calc__result--hero dt { color: #4A4332; }
+  .calc__result dt {
+    font-family: var(--font-mono); font-size: 0.7rem; font-weight: 500;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--bruise);
+  }
+  .calc__result dd {
+    margin: 0.2rem 0 0; font-family: var(--font-display); font-weight: 800;
+    font-size: 1.35rem; line-height: 1.15; overflow-wrap: anywhere;
+  }
+  .calc__result--hero dd { font-size: clamp(1.6rem, 3.5vw, 2.1rem); }
+  .calc__result dd small {
+    display: block; font-family: var(--font-body); font-weight: 500;
+    font-size: 0.82rem; color: inherit; opacity: 0.8; margin-top: 0.15rem;
+  }
+  .calc__note {
+    margin: 1rem 0 0; padding: 0.7rem 0.9rem; font-size: 0.9rem;
+    border-left: 4px solid var(--peel-deep); background: var(--paper-2);
+  }
+  .calc__note:empty { display: none; }
+  .calc__note--warn { border-left-color: #B3261E; }
+
+  @media (max-width: 860px) {
+    .calc { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 420px) {
+    .calc__fields, .calc__results { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

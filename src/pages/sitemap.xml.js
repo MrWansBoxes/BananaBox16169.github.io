@@ -7,6 +7,7 @@ const routes = [
   "/outreach",
   "/awards",
   "/seasons",
+  "/calculators",
   "/support",
   ...seasons.map((season) => `/seasons/${season.slug}`),
 ];

@@ -1,0 +1,520 @@
+---
+// Pollen launch trajectory calculator (projectile motion, optional air drag). Client-side only.
+---
+<div class="calc__head">
+  <p class="eyebrow">Scoring</p>
+  <h2>Pollen trajectory calculator</h2>
+  <p>
+    Plan a launcher shot at the BIOBUZZ HIVE: set the exit speed, angle and launch height to
+    see where the pollen goes, or let the calculator find the speed or angle that drops it
+    into the CELL. Field and pollen sizes come from the official competition manual.
+  </p>
+</div>
+
+<div class="calc" id="traj-calc">
+  <form class="calc__panel" novalidate onsubmit="return false">
+    <h3>Inputs</h3>
+    <div class="calc__fields">
+      <div class="calc__field calc__field--wide">
+        <label for="traj-units">Units</label>
+        <select id="traj-units">
+          <option value="imperial" selected>Imperial — inches, ft/s</option>
+          <option value="metric">Metric — cm, m/s</option>
+        </select>
+      </div>
+      <div class="calc__field calc__field--wide">
+        <label for="traj-preset">Target</label>
+        <select id="traj-preset">
+          <option value="hive" data-h="59.55" data-tol="6.05" selected>HIVE — upward-facing CELL opening</option>
+          <option value="flower" data-h="21.5" data-tol="0.6">FLOWER — top opening</option>
+          <option value="custom">Custom</option>
+        </select>
+      </div>
+      <div class="calc__field">
+        <label for="traj-v">Launch speed (<span data-unit="speed">ft/s</span>)</label>
+        <input id="traj-v" data-kind="speed" type="number" inputmode="decimal" min="0" step="any" value="22" />
+      </div>
+      <div class="calc__field">
+        <label for="traj-angle">Launch angle (°)</label>
+        <input id="traj-angle" type="number" inputmode="decimal" min="-89" max="89" step="any" value="50" />
+      </div>
+      <div class="calc__field">
+        <label for="traj-h0">Launch height (<span data-unit="len">in</span>)</label>
+        <input id="traj-h0" data-kind="len" type="number" inputmode="decimal" min="0" step="any" value="15" />
+      </div>
+      <div class="calc__field">
+        <label for="traj-x">Target distance (<span data-unit="len">in</span>)</label>
+        <input id="traj-x" data-kind="len" type="number" inputmode="decimal" min="0" step="any" value="72" />
+      </div>
+      <div class="calc__field">
+        <label for="traj-ht">Target height (<span data-unit="len">in</span>)</label>
+        <input id="traj-ht" data-kind="len" type="number" inputmode="decimal" min="0" step="any" value="59.55" />
+      </div>
+      <div class="calc__field">
+        <label for="traj-tol">Target window ± (<span data-unit="len">in</span>)</label>
+        <input id="traj-tol" data-kind="len" type="number" inputmode="decimal" min="0" step="any" value="6.05" />
+      </div>
+    </div>
+    <p class="calc__hint" id="traj-target-hint"></p>
+
+    <p class="calc__sub">Flywheel → launch speed</p>
+    <div class="calc__fields">
+      <div class="calc__field">
+        <label for="fly-d">Wheel diameter (<span data-unit="len">in</span>)</label>
+        <input id="fly-d" data-kind="len" type="number" inputmode="decimal" min="0" step="any" value="3.78" />
+      </div>
+      <div class="calc__field">
+        <label for="fly-rpm">Wheel RPM</label>
+        <input id="fly-rpm" type="number" inputmode="decimal" min="0" step="any" value="3000" />
+      </div>
+      <div class="calc__field">
+        <label for="fly-eff">Speed transfer (%)</label>
+        <input id="fly-eff" type="number" inputmode="decimal" min="0" max="100" step="any" value="50" />
+      </div>
+      <div class="calc__field">
+        <span class="calc__label">Estimated exit speed</span>
+        <output id="fly-out" class="calc__inline-out">—</output>
+      </div>
+    </div>
+    <div class="calc__actions">
+      <button type="button" class="btn btn--ghost" id="fly-use">Use as launch speed</button>
+    </div>
+    <p class="calc__hint">
+      Rough guide: ~50% for a single flywheel against a hood, ~90–100% for two wheels squeezing
+      the pollen. Tune it until the prediction matches a real shot.
+    </p>
+
+    <p class="calc__sub">Air drag</p>
+    <label class="calc__check"><input type="checkbox" id="traj-drag" checked /> Include air drag</label>
+    <div class="calc__fields" id="traj-drag-fields" style="margin-top:0.8rem">
+      <div class="calc__field">
+        <label for="traj-dia">Pollen diameter (<span data-unit="len">in</span>)</label>
+        <input id="traj-dia" data-kind="len" type="number" inputmode="decimal" min="0" step="any" value="2.8" />
+      </div>
+      <div class="calc__field">
+        <label for="traj-mass">Pollen mass (g)</label>
+        <input id="traj-mass" type="number" inputmode="decimal" min="0" step="any" value="13" />
+      </div>
+      <div class="calc__field">
+        <label for="traj-cd">Drag coefficient</label>
+        <input id="traj-cd" type="number" inputmode="decimal" min="0" step="any" value="0.47" />
+      </div>
+    </div>
+    <p class="calc__hint">
+      POLLEN are ~2.8 in. (7.1 cm) Gopher ResisDent polyethylene balls. The manual doesn't list a
+      mass — 13 g is an estimate scaled from the 5 in. ResisDent ball (0.156 lb), so weigh a real
+      one and update it. 0.47 is typical for a sphere.
+    </p>
+
+    <details class="traj-ref">
+      <summary>BIOBUZZ field reference</summary>
+      <ul>
+        <li>FIELD: 144 × 144 in. (36 tiles, 24 in. each). The HIVE structure stands at field center.</li>
+        <li>HIVE pivot: 43.95 in. above the tiles. The tipped HIVE sits at 30°.</li>
+        <li>Upward-facing CELL opening: bottom 53.5 in., top 65.6 in. above the tiles; 20 in. wide.</li>
+        <li>HIVE frame base: 49.46 in. wide × 38.95 in. deep. Red and blue HIVES are 25.5 in. apart, center to center.</li>
+        <li>FLOWER top opening: 4 in. diameter, 21.5 in. above the tiles (4 FLOWERS on the perimeter walls).</li>
+        <li>ROBOT: starts inside an 18 in. cube, can expand to 29 in. tall — a practical cap on launch height.</li>
+        <li>Only shots into the upward-facing CELL count toward a TIP; launching at the CELL's outside faces can be a foul (G417).</li>
+      </ul>
+      <p>
+        Source: <a href="https://ftc-resources.firstinspires.org/ftc/game/manual" target="_blank" rel="noopener">BIOBUZZ
+        Competition Manual</a>, Section 9 (Figures 9-8 to 9-11) and R102. Dimensions are nominal, ±1 in.
+      </p>
+    </details>
+  </form>
+
+  <div class="calc__panel calc__panel--out" aria-live="polite">
+    <h3>Results</h3>
+    <figure class="traj-plot">
+      <svg id="traj-svg" viewBox="0 0 640 340" role="img" aria-label="Plot of the pollen's flight path"></svg>
+      <figcaption class="traj-legend">
+        <span><i class="traj-key traj-key--path"></i>Flight path</span>
+        <span><i class="traj-key traj-key--target"></i>Target window</span>
+        <span><i class="traj-key traj-key--apex"></i>Apex</span>
+      </figcaption>
+    </figure>
+    <dl class="calc__results">
+      <div class="calc__result calc__result--hero">
+        <dt>At the target</dt>
+        <dd data-out="verdict">—</dd>
+      </div>
+      <div class="calc__result">
+        <dt>Speed to hit at this angle</dt>
+        <dd data-out="needV">—</dd>
+      </div>
+      <div class="calc__result">
+        <dt>Angles to hit at this speed</dt>
+        <dd data-out="needA">—</dd>
+      </div>
+      <div class="calc__result">
+        <dt>Time to target</dt>
+        <dd data-out="time">—</dd>
+      </div>
+      <div class="calc__result">
+        <dt>Entry angle</dt>
+        <dd data-out="entry">—</dd>
+      </div>
+      <div class="calc__result">
+        <dt>Apex</dt>
+        <dd data-out="apex">—</dd>
+      </div>
+      <div class="calc__result">
+        <dt>Lands on floor at</dt>
+        <dd data-out="range">—</dd>
+      </div>
+    </dl>
+    <p class="calc__note" data-out="note"></p>
+  </div>
+</div>
+
+<style>
+  .traj-plot { margin: 0 0 1rem; }
+  #traj-svg {
+    width: 100%; height: auto; display: block;
+    background: var(--paper-2); border: 1.5px solid var(--line); border-radius: var(--radius);
+  }
+  #traj-svg :global(.grid) { stroke: var(--bruise); stroke-opacity: 0.22; stroke-width: 1; }
+  #traj-svg :global(.ground) { stroke: var(--ink); stroke-width: 2; }
+  #traj-svg :global(.tick) { fill: var(--bruise); font-family: var(--font-mono); font-size: 11px; }
+  #traj-svg :global(.path) { fill: none; stroke: var(--peel-deep); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+  #traj-svg :global(.target) { stroke: var(--leaf); stroke-width: 6; stroke-linecap: round; }
+  #traj-svg :global(.target-dot) { fill: var(--leaf); }
+  #traj-svg :global(.apex) { fill: var(--ink); }
+  #traj-svg :global(.launcher) { fill: var(--ink); }
+  .traj-legend {
+    display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin-top: 0.55rem;
+    font-family: var(--font-mono); font-size: 0.72rem; color: var(--bruise);
+    letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .traj-legend span { display: inline-flex; align-items: center; gap: 0.5ch; }
+  .traj-key { display: inline-block; width: 18px; height: 4px; border-radius: 2px; }
+  .traj-key--path { background: var(--peel-deep); }
+  .traj-key--target { background: var(--leaf); height: 8px; width: 5px; }
+  .traj-key--apex { background: var(--ink); width: 8px; height: 8px; border-radius: 50%; }
+  .calc__inline-out {
+    font-family: var(--font-display); font-weight: 800; font-size: 1.1rem; line-height: 1.2;
+    padding: 0.45em 0; display: block;
+  }
+  #traj-drag-fields[data-off="true"] { opacity: 0.45; }
+  .traj-ref {
+    margin-top: 1.4rem; padding-top: 1.1rem; border-top: 1.5px dashed var(--line); font-size: 0.9rem;
+  }
+  .traj-ref summary {
+    cursor: pointer; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600;
+    letter-spacing: 0.1em; text-transform: uppercase; color: var(--bruise);
+  }
+  .traj-ref ul { margin: 0.8rem 0 0; padding-left: 1.2em; }
+  .traj-ref li { margin-bottom: 0.35em; }
+  .traj-ref p { margin: 0.6rem 0 0; color: var(--bruise); }
+  .traj-ref a { color: var(--link); }
+</style>
+
+<script>
+  const G = 9.80665;          // m/s²
+  const RHO = 1.204;          // air density, kg/m³ (20 °C, sea level)
+  const DT = 0.004;           // integration step, s
+  const T_MAX = 8;            // give up after this many seconds of flight
+  const UNITS = {
+    imperial: { len: 0.0254, lenName: "in", speed: 0.3048, speedName: "ft/s" },
+    metric:   { len: 0.01,   lenName: "cm", speed: 1,      speedName: "m/s" },
+  };
+
+  // Integrate the flight (RK4). k = drag constant (½ρCdA/m), 0 for no drag.
+  // Stops when the pollen hits the floor, or once it passes stopX if given.
+  function simulate(v0, angleDeg, h0, k, stopX) {
+    const a = (angleDeg * Math.PI) / 180;
+    let x = 0, y = h0, vx = v0 * Math.cos(a), vy = v0 * Math.sin(a), t = 0;
+    const pts = [{ x, y, vx, vy, t }];
+    const acc = (vx, vy) => {
+      const s = Math.hypot(vx, vy);
+      return [-k * s * vx, -G - k * s * vy];
+    };
+    while (t < T_MAX) {
+      const [ax1, ay1] = acc(vx, vy);
+      const [ax2, ay2] = acc(vx + (ax1 * DT) / 2, vy + (ay1 * DT) / 2);
+      const [ax3, ay3] = acc(vx + (ax2 * DT) / 2, vy + (ay2 * DT) / 2);
+      const [ax4, ay4] = acc(vx + ax3 * DT, vy + ay3 * DT);
+      x += (DT / 6) * (vx + 2 * (vx + (ax1 * DT) / 2) + 2 * (vx + (ax2 * DT) / 2) + (vx + ax3 * DT));
+      y += (DT / 6) * (vy + 2 * (vy + (ay1 * DT) / 2) + 2 * (vy + (ay2 * DT) / 2) + (vy + ay3 * DT));
+      vx += (DT / 6) * (ax1 + 2 * ax2 + 2 * ax3 + ax4);
+      vy += (DT / 6) * (ay1 + 2 * ay2 + 2 * ay3 + ay4);
+      t += DT;
+      pts.push({ x, y, vx, vy, t });
+      if (y < 0) break;
+      if (stopX !== undefined && x >= stopX) break;
+    }
+    return pts;
+  }
+
+  // Linear interpolation of the state where the path crosses horizontal distance X.
+  function stateAtX(pts, X) {
+    for (let i = 1; i < pts.length; i++) {
+      const p = pts[i - 1], q = pts[i];
+      if (q.x >= X && p.x <= X) {
+        if (p.y < 0) return null;
+        const f = q.x === p.x ? 0 : (X - p.x) / (q.x - p.x);
+        const s = { x: X };
+        for (const key of ["y", "vx", "vy", "t"]) s[key] = p[key] + f * (q[key] - p[key]);
+        return s.y < 0 ? null : s;
+      }
+    }
+    return null;
+  }
+
+  // Height error at the target; -Infinity if the pollen never reaches it.
+  function missAt(v, angle, h0, k, X, H) {
+    const s = stateAtX(simulate(v, angle, h0, k, X), X);
+    return s ? s.y - H : -Infinity;
+  }
+
+  function solveSpeed(angle, h0, k, X, H) {
+    let lo = 0.01, hi = 60;
+    if (missAt(hi, angle, h0, k, X, H) < 0) return NaN;
+    for (let i = 0; i < 60; i++) {
+      const mid = (lo + hi) / 2;
+      if (missAt(mid, angle, h0, k, X, H) < 0) lo = mid; else hi = mid;
+    }
+    return hi;
+  }
+
+  function solveAngles(v, h0, k, X, H) {
+    const roots = [];
+    const f = (a) => missAt(v, a, h0, k, X, H);
+    let prevA = -45, prevF = f(prevA);
+    for (let a = -44.5; a <= 89; a += 0.5) {
+      const fa = f(a);
+      if ((prevF < 0) !== (fa < 0)) {
+        let lo = prevA, hi = a, flo = prevF;
+        for (let i = 0; i < 40; i++) {
+          const mid = (lo + hi) / 2, fm = f(mid);
+          if ((fm < 0) === (flo < 0)) { lo = mid; flo = fm; } else hi = mid;
+        }
+        roots.push((lo + hi) / 2);
+      }
+      prevA = a; prevF = fa;
+    }
+    return roots;
+  }
+
+  function niceStep(range, target) {
+    const raw = range / target;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const n = raw / mag;
+    return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * mag;
+  }
+
+  function init() {
+    const root = document.getElementById("traj-calc");
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = "1";
+
+    const $ = (id) => root.querySelector("#" + id);
+    const num = (id) => parseFloat($(id).value);
+    const out = (k) => root.querySelector(`[data-out="${k}"]`);
+    const svg = $("traj-svg");
+    let unitKey = $("traj-units").value;
+
+    function flywheelSpeed() {
+      const u = UNITS[unitKey];
+      const d = num("fly-d") * u.len, rpm = num("fly-rpm"), eff = num("fly-eff") / 100;
+      const v = (Math.PI * d * rpm) / 60 * eff; // m/s
+      return Number.isFinite(v) && v > 0 ? v : NaN;
+    }
+
+    function draw(pts, h0, X, H, tol, apex) {
+      const W = 640, Hh = 340, L = 46, R = 16, T = 14, B = 34;
+      const pw = W - L - R, ph = Hh - T - B;
+      // Show the whole flight, but don't let a very long shot shrink the target to a dot.
+      const flightX = Math.max(...pts.map((p) => p.x));
+      const maxX = Math.max(X * 1.1, Math.min(flightX * 1.04, X * 2.5), 0.1);
+      const maxY = Math.max(H + tol, h0, apex ? apex.y : 0, 0.1) * 1.12;
+      const scale = Math.min(pw / maxX, ph / maxY); // equal scale on both axes
+      const spanX = pw / scale, spanY = ph / scale;
+      const u = UNITS[unitKey];
+      const sx = (x) => L + x * scale;
+      const sy = (y) => T + ph - y * scale;
+
+      const step = niceStep(Math.max(spanX, spanY) / u.len, 7) * u.len;
+      let g = "";
+      for (let x = 0; x <= spanX + 1e-9; x += step) {
+        g += `<line class="grid" x1="${sx(x)}" y1="${T}" x2="${sx(x)}" y2="${T + ph}"/>`;
+        g += `<text class="tick" x="${sx(x)}" y="${T + ph + 18}" text-anchor="middle">${+(x / u.len).toFixed(1)}</text>`;
+      }
+      for (let y = 0; y <= spanY + 1e-9; y += step) {
+        g += `<line class="grid" x1="${L}" y1="${sy(y)}" x2="${L + pw}" y2="${sy(y)}"/>`;
+        if (y > 0) g += `<text class="tick" x="${L - 8}" y="${sy(y) + 4}" text-anchor="end">${+(y / u.len).toFixed(1)}</text>`;
+      }
+      g += `<text class="tick" x="${L + pw}" y="${Hh - 2}" text-anchor="end">${u.lenName}</text>`;
+      g += `<line class="ground" x1="${L}" y1="${sy(0)}" x2="${L + pw}" y2="${sy(0)}"/>`;
+
+      const visible = pts.filter((p) => p.y >= 0 && p.x <= spanX);
+      const step2 = Math.max(1, Math.floor(visible.length / 300));
+      const d = visible.filter((_, i) => i % step2 === 0 || i === visible.length - 1)
+        .map((p, i) => `${i ? "L" : "M"}${sx(p.x).toFixed(1)} ${sy(p.y).toFixed(1)}`).join("");
+      g += `<line class="target" x1="${sx(X)}" y1="${sy(Math.max(0, H - tol))}" x2="${sx(X)}" y2="${sy(H + tol)}"/>`;
+      g += `<circle class="target-dot" cx="${sx(X)}" cy="${sy(H)}" r="4"/>`;
+      g += `<path class="path" d="${d}"/>`;
+      g += `<rect class="launcher" x="${sx(0) - 5}" y="${sy(h0)}" width="10" height="${Math.max(0, h0 * scale)}"/>`;
+      if (apex && apex.x > 0.001) g += `<circle class="apex" cx="${sx(apex.x)}" cy="${sy(apex.y)}" r="4.5"/>`;
+      svg.innerHTML = g;
+    }
+
+    function update() {
+      const u = UNITS[unitKey];
+      const fmtL = (m) => `${(m / u.len).toFixed(1)} ${u.lenName}`;
+      const fmtV = (ms) => unitKey === "imperial"
+        ? `${(ms / 0.3048).toFixed(2)} ft/s<small>${ms.toFixed(2)} m/s</small>`
+        : `${ms.toFixed(2)} m/s<small>${(ms / 0.3048).toFixed(2)} ft/s</small>`;
+
+      const fly = flywheelSpeed();
+      $("fly-out").textContent = Number.isFinite(fly) ? `${(fly / u.speed).toFixed(2)} ${u.speedName}` : "—";
+
+      const drag = $("traj-drag").checked;
+      $("traj-drag-fields").dataset.off = String(!drag);
+      root.querySelectorAll("#traj-drag-fields input").forEach((el) => (el.disabled = !drag));
+
+      const v = num("traj-v") * u.speed;
+      const angle = num("traj-angle");
+      const h0 = num("traj-h0") * u.len;
+      const X = num("traj-x") * u.len;
+      const H = num("traj-ht") * u.len;
+      const tol = Math.max(0, num("traj-tol") * u.len || 0);
+      let k = 0;
+      if (drag) {
+        const r = (num("traj-dia") * u.len) / 2, m = num("traj-mass") / 1000, cd = num("traj-cd");
+        k = r > 0 && m > 0 && cd >= 0 ? (0.5 * RHO * cd * Math.PI * r * r) / m : NaN;
+      }
+
+      const note = out("note");
+      note.classList.remove("calc__note--warn");
+      root.querySelectorAll("[data-out]").forEach((el) => { if (el !== note) el.innerHTML = "—"; });
+
+      const checks = [
+        ["traj-v", Number.isFinite(v) && v >= 0],
+        ["traj-angle", Number.isFinite(angle) && angle > -90 && angle < 90],
+        ["traj-h0", Number.isFinite(h0) && h0 >= 0],
+        ["traj-x", Number.isFinite(X) && X > 0],
+        ["traj-ht", Number.isFinite(H) && H >= 0],
+      ];
+      checks.forEach(([id, ok]) => $(id).setAttribute("aria-invalid", String(!ok)));
+      if (checks.some(([, ok]) => !ok) || !Number.isFinite(k)) {
+        note.textContent = Number.isFinite(k)
+          ? "Check the highlighted inputs: speed, heights and distance can't be negative, and the angle must be between −90° and 90°."
+          : "Enter a pollen diameter and mass above 0 to use air drag.";
+        note.classList.add("calc__note--warn");
+        svg.innerHTML = "";
+        return;
+      }
+
+      const pts = simulate(v, angle, h0, k);
+      // Clip the last point to the floor so the drawn path ends on the ground.
+      const last = pts[pts.length - 1], prev = pts[pts.length - 2];
+      let rangeX = NaN;
+      if (prev && last.y < 0) {
+        const f = prev.y / (prev.y - last.y);
+        rangeX = prev.x + f * (last.x - prev.x);
+        pts[pts.length - 1] = { ...last, x: rangeX, y: 0 };
+      }
+      const apex = pts.reduce((best, p) => (p.y > best.y ? p : best), pts[0]);
+      const at = stateAtX(pts, X);
+
+      draw(pts, h0, X, H, tol, apex);
+
+      out("apex").innerHTML = `${fmtL(apex.y)}<small>at ${fmtL(apex.x)} out</small>`;
+      out("range").innerHTML = Number.isFinite(rangeX) ? fmtL(rangeX) : "—";
+
+      if (at) {
+        const miss = at.y - H;
+        const hit = Math.abs(miss) <= tol;
+        const dir = miss > 0 ? "high" : "low";
+        out("verdict").innerHTML = hit
+          ? `In the window<small>${fmtL(Math.abs(miss))} ${dir} of center · pollen at ${fmtL(at.y)}</small>`
+          : `${fmtL(Math.abs(miss))} too ${dir}<small>pollen passes at ${fmtL(at.y)}, target is ${fmtL(H)}</small>`;
+        out("time").innerHTML = `${at.t.toFixed(3)} s`;
+        const entry = (Math.atan2(at.vy, at.vx) * 180) / Math.PI;
+        out("entry").innerHTML = `${Math.abs(entry).toFixed(1)}° ${entry < 0 ? "down" : "up"}` +
+          `<small>${entry < 0 ? "falling into the target" : "still rising — it will hit from below"}</small>`;
+      } else {
+        out("verdict").innerHTML = `Falls short<small>hits the floor ${Number.isFinite(rangeX) ? fmtL(X - rangeX) : ""} before the target</small>`;
+      }
+
+      const needV = solveSpeed(angle, h0, k, X, H);
+      out("needV").innerHTML = Number.isFinite(needV) ? fmtV(needV) : `Not reachable<small>try a higher angle</small>`;
+
+      const roots = v > 0 ? solveAngles(v, h0, k, X, H) : [];
+      out("needA").innerHTML = roots.length
+        ? roots.map((a) => `${a.toFixed(1)}°`).join(" or ") +
+          `<small>${roots.length > 1 ? "flat shot or lob" : "only one solution"}</small>`
+        : `None<small>too slow to reach the target</small>`;
+
+      const tips = [];
+      if (drag) tips.push("Drag uses sea-level air density.");
+      else tips.push("No air drag: real shots of light pollen will fall a bit shorter.");
+      if (at && at.vy > 0) tips.push("The pollen is still climbing at the target — if the goal needs it to drop in, use a steeper shot.");
+      note.textContent = tips.join(" ");
+    }
+
+    // Keep the physical values when switching units.
+    $("traj-units").addEventListener("change", () => {
+      const next = $("traj-units").value;
+      if (next === unitKey) return;
+      const from = UNITS[unitKey], to = UNITS[next];
+      root.querySelectorAll("input[data-kind]").forEach((el) => {
+        const val = parseFloat(el.value);
+        if (!Number.isFinite(val)) return;
+        const kind = el.dataset.kind;
+        el.value = String(+((val * from[kind]) / to[kind]).toFixed(2));
+      });
+      root.querySelectorAll("[data-unit]").forEach((el) => {
+        el.textContent = el.dataset.unit === "len" ? to.lenName : to.speedName;
+      });
+      unitKey = next;
+      update();
+    });
+
+    const HINTS = {
+      hive: "Height is the middle of the CELL opening (53.5–65.6 in. above the tiles); the window covers the whole opening. The real opening is tilted 30°, so treat this as a close estimate. Measure distance from your launcher to the opening — the HIVE stands at field center.",
+      flower: "The FLOWER top is a 4 in. hole at 21.5 in., so a 2.8 in. pollen only has about ±0.6 in. of room. The pollen should be falling as it arrives.",
+      custom: "",
+    };
+    // Fill target height + window from a field preset (stored in inches).
+    function applyPreset() {
+      const opt = $("traj-preset").selectedOptions[0];
+      $("traj-target-hint").textContent = HINTS[opt.value] || "";
+      if (opt.value === "custom") return;
+      const u = UNITS[unitKey];
+      $("traj-ht").value = String(+((parseFloat(opt.dataset.h) * 0.0254) / u.len).toFixed(2));
+      $("traj-tol").value = String(+((parseFloat(opt.dataset.tol) * 0.0254) / u.len).toFixed(2));
+    }
+    $("traj-preset").addEventListener("change", () => { applyPreset(); update(); });
+    ["traj-ht", "traj-tol"].forEach((id) =>
+      $(id).addEventListener("input", () => {
+        $("traj-preset").value = "custom";
+        $("traj-target-hint").textContent = "";
+      }),
+    );
+    applyPreset();
+
+    $("fly-use").addEventListener("click", () => {
+      const fly = flywheelSpeed();
+      if (!Number.isFinite(fly)) return;
+      $("traj-v").value = String(+(fly / UNITS[unitKey].speed).toFixed(2));
+      update();
+    });
+
+    let pending = 0;
+    const schedule = () => {
+      cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(update);
+    };
+    root.querySelectorAll("input, select").forEach((el) => {
+      if (el.id === "traj-units" || el.id === "traj-preset") return;
+      el.addEventListener("input", schedule);
+      el.addEventListener("change", schedule);
+    });
+    update();
+  }
+
+  document.addEventListener("astro:page-load", init);
+</script>

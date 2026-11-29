@@ -1,0 +1,249 @@
+---
+// GT2 / timing-belt length + tooth calculator. All math runs client-side.
+---
+<div class="calc__head">
+  <p class="eyebrow">Drivetrain + mechanisms</p>
+  <h2>GT2 pulley belt calculator</h2>
+  <p>
+    Enter your two pulleys and the distance between their shaft centers to get the belt
+    length and tooth count, the closest closed belt, and the center distance that belt
+    actually needs.
+  </p>
+</div>
+
+<div class="calc" id="belt-calc">
+  <form class="calc__panel" novalidate onsubmit="return false">
+    <h3>Inputs</h3>
+    <div class="calc__fields">
+      <div class="calc__field calc__field--wide">
+        <label for="belt-pitch">Belt profile</label>
+        <select id="belt-pitch">
+          <option value="2" selected>GT2 — 2 mm pitch</option>
+          <option value="3">GT2 3M — 3 mm pitch</option>
+          <option value="5">HTD 5M — 5 mm pitch</option>
+        </select>
+      </div>
+      <div class="calc__field">
+        <label for="belt-n1">Pulley A teeth</label>
+        <input id="belt-n1" type="number" inputmode="numeric" min="6" step="1" value="20" />
+      </div>
+      <div class="calc__field">
+        <label for="belt-n2">Pulley B teeth</label>
+        <input id="belt-n2" type="number" inputmode="numeric" min="6" step="1" value="40" />
+      </div>
+      <div class="calc__field">
+        <label for="belt-c">Center distance</label>
+        <input id="belt-c" type="number" inputmode="decimal" min="0" step="any" value="100" />
+      </div>
+      <div class="calc__field">
+        <label for="belt-unit">Units</label>
+        <select id="belt-unit">
+          <option value="mm" selected>mm</option>
+          <option value="in">inches</option>
+        </select>
+      </div>
+    </div>
+
+    <p class="calc__sub">Already have a belt?</p>
+    <div class="calc__fields">
+      <div class="calc__field calc__field--wide">
+        <label for="belt-have">Belt tooth count</label>
+        <input id="belt-have" type="number" inputmode="numeric" min="1" step="1" placeholder="e.g. 112" />
+      </div>
+    </div>
+    <p class="calc__hint">
+      Closed belts are sold by tooth count (often listed as length, e.g. "GT2-224" = 224 mm = 112 teeth).
+    </p>
+  </form>
+
+  <div class="calc__panel calc__panel--out" aria-live="polite">
+    <h3>Results</h3>
+    <dl class="calc__results">
+      <div class="calc__result calc__result--hero">
+        <dt>Nearest belt</dt>
+        <dd data-out="nearest">—</dd>
+      </div>
+      <div class="calc__result">
+        <dt>Exact belt length</dt>
+        <dd data-out="length">—</dd>
+      </div>
+      <div class="calc__result">
+        <dt>Exact belt teeth</dt>
+        <dd data-out="teeth">—</dd>
+      </div>
+      <div class="calc__result">
+        <dt>Center for 1 tooth shorter</dt>
+        <dd data-out="shorter">—</dd>
+      </div>
+      <div class="calc__result">
+        <dt>Center for 1 tooth longer</dt>
+        <dd data-out="longer">—</dd>
+      </div>
+      <div class="calc__result">
+        <dt>Ratio (A : B)</dt>
+        <dd data-out="ratio">—</dd>
+      </div>
+      <div class="calc__result">
+        <dt>Teeth in mesh (small pulley)</dt>
+        <dd data-out="mesh">—</dd>
+      </div>
+      <div class="calc__result">
+        <dt>Pitch diameters</dt>
+        <dd data-out="pd">—</dd>
+      </div>
+      <div class="calc__result">
+        <dt>Your belt's center distance</dt>
+        <dd data-out="have">—</dd>
+      </div>
+    </dl>
+    <p class="calc__note" data-out="note"></p>
+  </div>
+</div>
+
+<script>
+  const MM_PER_IN = 25.4;
+
+  // Open-belt pitch length for two pulleys (pitch diameters d1, d2) at center distance c.
+  function beltLength(d1, d2, c) {
+    const phi = Math.asin((d2 - d1) / (2 * c));
+    return 2 * c * Math.cos(phi) + (Math.PI / 2) * (d1 + d2) + phi * (d2 - d1);
+  }
+
+  // Inverse of beltLength: find the center distance that gives pitch length L.
+  // Length grows monotonically with center distance, so bisection is safe.
+  function centerFor(d1, d2, L) {
+    let lo = Math.abs(d2 - d1) / 2 + 1e-9;
+    if (beltLength(d1, d2, lo) >= L) return NaN;
+    let hi = Math.max(L, lo * 2);
+    for (let i = 0; i < 200; i++) {
+      const mid = (lo + hi) / 2;
+      if (beltLength(d1, d2, mid) < L) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+
+  function init() {
+    const root = document.getElementById("belt-calc");
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = "1";
+
+    const $ = (id) => root.querySelector("#" + id);
+    const out = (k) => root.querySelector(`[data-out="${k}"]`);
+    const inputs = ["belt-pitch", "belt-n1", "belt-n2", "belt-c", "belt-unit", "belt-have"].map($);
+    let lastUnit = $("belt-unit").value;
+
+    // [primary, secondary] strings in the chosen unit first.
+    const distPair = (mm, unit) => {
+      const mmStr = `${mm.toFixed(2)} mm`;
+      const inStr = `${(mm / MM_PER_IN).toFixed(3)} in`;
+      return unit === "in" ? [inStr, mmStr] : [mmStr, inStr];
+    };
+    const fmtDist = (mm, unit) => {
+      if (!Number.isFinite(mm)) return "—";
+      const [a, b] = distPair(mm, unit);
+      return `${a}<small>${b}</small>`;
+    };
+    const fmtInline = (mm, unit) => (Number.isFinite(mm) ? distPair(mm, unit)[0] : "too short");
+
+    function update() {
+      const p = parseFloat($("belt-pitch").value);
+      const unit = $("belt-unit").value;
+      const n1 = parseFloat($("belt-n1").value);
+      const n2 = parseFloat($("belt-n2").value);
+      const cIn = parseFloat($("belt-c").value);
+      const c = unit === "in" ? cIn * MM_PER_IN : cIn;
+      const have = parseFloat($("belt-have").value);
+      const note = out("note");
+      note.classList.remove("calc__note--warn");
+
+      const okN1 = Number.isInteger(n1) && n1 > 0;
+      const okN2 = Number.isInteger(n2) && n2 > 0;
+      const okC = Number.isFinite(c) && c > 0;
+      $("belt-n1").setAttribute("aria-invalid", String(!okN1));
+      $("belt-n2").setAttribute("aria-invalid", String(!okN2));
+      $("belt-c").setAttribute("aria-invalid", String(!okC));
+
+      root.querySelectorAll("[data-out]").forEach((el) => { if (el !== note) el.innerHTML = "—"; });
+      note.textContent = "";
+      if (!okN1 || !okN2) {
+        note.textContent = "Tooth counts must be whole numbers.";
+        note.classList.add("calc__note--warn");
+        return;
+      }
+
+      const d1 = (n1 * p) / Math.PI;
+      const d2 = (n2 * p) / Math.PI;
+      const small = Math.min(n1, n2);
+      const g = (a, b) => (b ? g(b, a % b) : a);
+      const k = g(n1, n2);
+      out("ratio").innerHTML = `${n1 / k} : ${n2 / k}<small>${(n2 / n1).toFixed(3)}× torque from A → B</small>`;
+      out("pd").innerHTML = `${d1.toFixed(2)} / ${d2.toFixed(2)} mm<small>A / B</small>`;
+
+      if (Number.isFinite(have) && have > 0) {
+        const hc = centerFor(d1, d2, have * p);
+        out("have").innerHTML = Number.isFinite(hc)
+          ? fmtDist(hc, unit)
+          : `Too short<small>${have}T can't wrap these pulleys</small>`;
+      }
+
+      if (!okC) {
+        note.textContent = "Enter a center distance greater than 0.";
+        note.classList.add("calc__note--warn");
+        return;
+      }
+
+      const warnings = [];
+      if (c <= Math.abs(d2 - d1) / 2) {
+        note.textContent = "Center distance is too small for these pulleys — the small pulley sits inside the big one.";
+        note.classList.add("calc__note--warn");
+        return;
+      }
+      if (c < (d1 + d2) / 2) warnings.push("Pulleys overlap at this center distance.");
+
+      const L = beltLength(d1, d2, c);
+      const T = L / p;
+      const nearest = Math.max(1, Math.round(T));
+      const cNear = centerFor(d1, d2, nearest * p);
+      const cShort = centerFor(d1, d2, (nearest - 1) * p);
+      const cLong = centerFor(d1, d2, (nearest + 1) * p);
+      const shift = cNear - c;
+
+      out("length").innerHTML = fmtDist(L, unit);
+      out("teeth").innerHTML = `${T.toFixed(2)} T`;
+      const [nearA, nearB] = distPair(cNear, unit);
+      out("nearest").innerHTML =
+        `${nearest} T · ${(nearest * p).toFixed(0)} mm` +
+        `<small>Needs ${nearA} (${nearB}) center distance — ${shift >= 0 ? "+" : "−"}${Math.abs(shift).toFixed(2)} mm from yours</small>`;
+      out("shorter").innerHTML = `${fmtInline(cShort, unit)}<small>${nearest - 1} T belt</small>`;
+      out("longer").innerHTML = `${fmtInline(cLong, unit)}<small>${nearest + 1} T belt</small>`;
+
+      const phi = Math.asin((d2 - d1) / (2 * c));
+      const wrapSmall = Math.PI - 2 * Math.abs(phi);
+      const mesh = (small * wrapSmall) / (2 * Math.PI);
+      out("mesh").innerHTML = `${mesh.toFixed(1)} T<small>${((wrapSmall * 180) / Math.PI).toFixed(0)}° wrap</small>`;
+      if (mesh < 6) warnings.push("Fewer than 6 teeth in mesh on the small pulley — the belt may skip under load. Consider an idler or a bigger pulley.");
+
+      if (warnings.length) {
+        note.textContent = warnings.join(" ");
+        note.classList.add("calc__note--warn");
+      } else {
+        note.textContent = "Lengths are pitch lengths. Leave a little adjustment (slot or tensioner) for belt stretch and tolerances.";
+      }
+    }
+
+    // Convert the center distance when switching units so the physical value is kept.
+    $("belt-unit").addEventListener("change", () => {
+      const unit = $("belt-unit").value;
+      const v = parseFloat($("belt-c").value);
+      if (Number.isFinite(v) && unit !== lastUnit) {
+        $("belt-c").value = String(+(unit === "in" ? v / MM_PER_IN : v * MM_PER_IN).toFixed(unit === "in" ? 3 : 2));
+      }
+      lastUnit = unit;
+    });
+    inputs.forEach((el) => el.addEventListener("input", update));
+    inputs.forEach((el) => el.addEventListener("change", update));
+    update();
+  }
+
+  document.addEventListener("astro:page-load", init);
+</script>
