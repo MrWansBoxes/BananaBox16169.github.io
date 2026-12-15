@@ -3,11 +3,15 @@ import Base from "../layouts/Base.astro";
 import StatStrip from "../components/StatStrip.astro";
 import FeatureCard from "../components/FeatureCard.astro";
 import Timeline from "../components/Timeline.astro";
+import UpcomingEvents from "../components/UpcomingEvents.astro";
+import upcoming from "../data/upcoming.yaml";
 import site from "../data/site.yaml";
 import stats from "../data/stats.yaml";
 import outreach from "../data/outreach.yaml";
 import { getCurrentTimeline } from "../utils/timeline.js";
 import { Content as Intro } from "../copy/home-intro.md";
+import { Image } from "astro:assets";
+import teamPhoto from "../assets/images/seasons/biobuzz/team/BioBuzzTeamPhoto.jpg";
 
 const currentTimeline = getCurrentTimeline(outreach.entries);
 ---
@@ -26,9 +30,16 @@ const currentTimeline = getCurrentTimeline(outreach.entries);
         </div>
       </div>
 
-      <div class="hero__media hero__media--placeholder">
-        <span><strong>BIOBUZZ</strong><small>2026–2027 robot in progress</small></span>
-      </div>
+      <figure class="hero__media">
+        <Image
+          src={teamPhoto}
+          alt="The Banana Box team in matching neon-yellow team jackets, posed around the practice field at our workshop"
+          widths={[640, 960, 1400]}
+          sizes="(max-width: 960px) 100vw, 45vw"
+          loading="eager"
+          fetchpriority="high"
+        />
+      </figure>
     </div>
   </section>
 
@@ -42,6 +53,9 @@ const currentTimeline = getCurrentTimeline(outreach.entries);
       <div class="prose intro__body"><Intro /></div>
     </div>
   </section>
+
+  <!-- ===================== UPCOMING ===================== -->
+  <UpcomingEvents items={upcoming} />
 
   <!-- ===================== EXPLORE ===================== -->
   <section class="section section--paper2">
@@ -89,21 +103,8 @@ const currentTimeline = getCurrentTimeline(outreach.entries);
     border-radius: var(--radius); overflow: hidden;
     box-shadow: 10px 10px 0 var(--peel);
   }
-  .hero__media img { width: 100%; height: 100%; object-fit: contain; }
-  .hero__media--placeholder {
-    display: grid; place-items: center; text-align: center;
-    background: repeating-linear-gradient(45deg, var(--paper-2) 0 14px, var(--paper) 14px 28px);
-    color: var(--bruise); font-family: var(--font-mono); font-size: 0.85rem;
-    line-height: 1.6;
-  }
-  .hero__media--placeholder span { display: flex; flex-direction: column; gap: 0.5rem; }
-  .hero__media--placeholder strong {
-    color: var(--ink); font-family: var(--font-display); font-size: clamp(2.4rem, 7vw, 5rem);
-    font-weight: 900; line-height: 1; letter-spacing: -0.03em;
-  }
-  .hero__media--placeholder small {
-    font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
-  }
+  .hero__media { margin: 0; }
+  .hero__media img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
   .intro__body { font-size: clamp(1.15rem, 1.8vw, 1.5rem); line-height: 1.5; max-width: 40ch; }
   .intro__body :global(strong) { background: var(--peel); padding: 0 0.15em; }

@@ -23,7 +23,8 @@ entries:
         outreach: "Started the Gear Up! online workshop series for FLL and FTC teams."
       - date: "September 2026"
         sortDate: "2026-09"
-        outreach: "Completed Gear Up! and Robot in 24 Hours, and participated in Wicked STEM."
+        engineering: "Designed, built, and programmed two functional robots in 24 hours, then reviewed A Team and B Team robot designs and game strategies."
+        outreach: "Presented the current and next-generation FTC control systems at the NH FTC BioBuzz Kickoff, completed Gear Up! and Robot in 24 Hours, and participated in Wicked STEM."
     metrics: []
     photos: []
     instagramCta: "See Gear Up session posts and updates on Instagram"
@@ -84,6 +85,18 @@ entries:
             datetime: "2026-09-27"
             title: "Coaches Panel"
 
+  - id: "nh-ftc-kickoff-2026"
+    title: "NH FTC BioBuzz Kickoff"
+    startDate: "2026-09-12"
+    endDate: "2026-09-12"
+    dateLabel: "September 12, 2026"
+    seasons: ["biobuzz"]
+    description: "At the New Hampshire season kickoff, we presented the current FTC control system alongside FIRST's next-generation control system, then demonstrated a robot on the demo field for teams across the state."
+    timelineEntries: []
+    metrics: []
+    photos: []
+    links: []
+
   - id: "wicked-stem-2026"
     title: "Wicked STEM Festival"
     startDate: "2026-09-19"
@@ -97,16 +110,47 @@ entries:
     links: []
 
   - id: "mit-urtc-2026"
-    title: "MIT Undergraduate Research Technology Conference"
+    title: "Gear Up! Hack FTC at the MIT Undergraduate Research Technology Conference"
     startDate: "2026-10-11"
     endDate: "2026-10-11"
     dateLabel: "October 11, 2026"
     seasons: ["biobuzz"]
-    description: "We participated in the MIT Undergraduate Research Technology Conference."
+    description: "We created and ran Gear Up! Hack FTC, a new robotics hackathon at the MIT Undergraduate Research Technology Conference. After an introduction to FIRST Tech Challenge, conference attendees formed teams of three and hacked a robot to complete a challenge, with the top three teams recognized in judging. The event was led by Akash and Pranav P."
     timelineEntries:
       - date: "October 2026"
         sortDate: "2026-10-11"
-        outreach: "Participated in the MIT Undergraduate Research Technology Conference."
+        engineering: "Wrapped up our BIOBUZZ robot CAD."
+        outreach: "Ran Gear Up! Hack FTC, a robotics hackathon at the MIT Undergraduate Research Technology Conference, and hosted NH FTC Scrimmage #1 in Windham."
+    metrics: []
+    photos: []
+    links: []
+
+  - id: "windham-scrimmage-2026"
+    title: "NH FTC Scrimmage #1 (Windham)"
+    startDate: "2026-10-31"
+    endDate: "2026-10-31"
+    dateLabel: "October 31, 2026"
+    seasons: ["biobuzz"]
+    description: "We hosted the first New Hampshire FTC scrimmage of the BioBuzz season, including a FIRST Fair. Instead of competing, every Banana Box member volunteered — as event co-captains, emcees, queuers, referees, scorers, robot inspectors, and check-in and pit admins — while our sister FTC team Astro Box reset the fields. Informal robot and field inspections helped rookie teams learn the requirements before their qualifiers."
+    timelineEntries: []
+    metrics:
+      - value: "14"
+        label: "Teams Signed Up"
+    photos: []
+    links: []
+
+  - id: "baldwin-tech-tuesday-2026"
+    title: "Tech Tuesday at The Baldwin"
+    startDate: "2026-11-03"
+    endDate: "2026-11-03"
+    dateLabel: "November 3, 2026"
+    seasons: ["biobuzz"]
+    description: "Invited through IEEE, we presented FIRST's FTC and FLL programs to an audience of retired engineers and tech professionals at a senior living community, with the goal of recruiting future FIRST judges, referees, and mentors. Isaac led the outreach, FLL Blue Box shared their innovation project, and we ran robot demonstrations and let attendees drive the robots themselves."
+    timelineEntries:
+      - date: "November 2026"
+        sortDate: "2026-11-03"
+        engineering: "Received our robot plates and moved from CAD into building and testing."
+        outreach: "Presented FIRST programs and robot demos to retired engineers and tech professionals at Tech Tuesday at The Baldwin."
     metrics: []
     photos: []
     links: []

@@ -13,11 +13,11 @@ Our website is live at [www.ftcbananabox.com](https://www.ftcbananabox.com).
 | Name       | Role                             |
 |------------|-----------------------------------|
 | Ethan      | Lead Programmer, A Team Captain  |
-| Govind     | Strategy, Lead CAD               |
+| Govind     | Lead CAD, Strategy               |
 | Aditya     | Lead Mechanic, Robot Design      |
 | Kiaan      | Programmer, Drive Coach          |
 | Rayhan     | Lead Portfolio, Main Driver      |
-| Pranav M   | Outreach, Human Player           |
+| Pranav M   | Lead Outreach, Human Player      |
 
 ### B Team
 
@@ -27,7 +27,7 @@ Our website is live at [www.ftcbananabox.com](https://www.ftcbananabox.com).
 | Pranav P  | Programming, Portfolio  |
 | Isaac     | Programming, CAD        |
 | Tarun     | Programming             |
-| Sathvik   | CAD                     |
+| Sathvik   | CAD, Outreach           |
 | Dhruv     | CAD, Portfolio          |
 | Stefan    | Lead Scout, Mechanic    |
 | Matthew   | —                       |

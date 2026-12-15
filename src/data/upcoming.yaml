@@ -1,0 +1,20 @@
+# ============================================================
+# UPCOMING EVENTS  —  shows on the home page.
+# Events disappear automatically once their date has passed
+# (the next time the site is rebuilt). "role" is optional.
+# ============================================================
+
+- title: "NH FTC Qualifier #1"
+  date: "2026-12-19"
+  dateLabel: "December 19, 2026"
+  role: "Competing"
+
+- title: "NH FTC Qualifier #4"
+  date: "2027-01-30"
+  dateLabel: "January 30, 2027"
+  role: "Hosting"
+
+- title: "NH FTC State Championship"
+  date: "2027-02-13"
+  dateLabel: "February 13, 2027"
+  role: ""
