@@ -29,18 +29,19 @@ const upcoming = items
     display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.4rem;
   }
   .upcoming__item {
-    border: 2px solid var(--ink); border-radius: var(--radius);
-    padding: 1.3rem 1.4rem; background: var(--paper);
+    /* Fixed light card so the text stays black in light and dark mode. */
+    border: 2px solid #1B1A17; border-radius: var(--radius);
+    padding: 1.3rem 1.4rem; background: #F6F2E9; color: #1B1A17;
     display: flex; flex-direction: column; gap: 0.45rem; align-items: flex-start;
   }
   .upcoming__date {
     font-family: var(--font-mono); font-weight: 600; font-size: 0.8rem;
-    letter-spacing: 0.06em; text-transform: uppercase; color: var(--bruise);
+    letter-spacing: 0.06em; text-transform: uppercase; color: #1B1A17;
   }
-  .upcoming__title { margin: 0; font-size: clamp(1.2rem, 2vw, 1.45rem); line-height: 1.15; }
+  .upcoming__title { margin: 0; color: #1B1A17; font-size: clamp(1.2rem, 2vw, 1.45rem); line-height: 1.15; }
   .upcoming__role {
     margin-top: 0.3rem; font-family: var(--font-mono); font-size: 0.66rem; font-weight: 600;
     letter-spacing: 0.08em; text-transform: uppercase;
-    padding: 0.2em 0.55em; border-radius: 4px; border: 1.5px solid var(--ink); background: var(--peel); color: var(--ink);
+    padding: 0.2em 0.55em; border-radius: 4px; border: 1.5px solid #1B1A17; background: var(--peel); color: #1B1A17;
   }
 </style>
