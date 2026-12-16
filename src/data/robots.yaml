@@ -1,7 +1,10 @@
 - id: "a-team"
   label: "A Team Robot"
-  status: "In development"
-  description: "A Team's 2026–2027 BIOBUZZ robot is currently in development. Confirmed design, build, and programming details will be added as development continues."
+  status: "Qualifier robot"
+  image:
+    file: "a-team-robot-cad.png"
+    alt: "Onshape CAD render of A Team's BIOBUZZ robot: a mecanum drivetrain with a roller intake at the front and a yellow geared turret on top carrying the flywheel shooter"
+  description: "A Team's robot for the 2026–2027 BIOBUZZ season. It picks up POLLEN and shoots it into the HIVE from a turret."
 
 - id: "b-team"
   label: "B Team Robot"

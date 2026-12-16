@@ -1,5 +1,23 @@
 ---
+import { Image } from "astro:assets";
 import robots from "../data/robots.yaml";
+
+const robotImages = import.meta.glob<{ default: ImageMetadata }>(
+  "../assets/images/seasons/biobuzz/robot/*.{png,jpg,jpeg,JPG,webp}",
+  { eager: true },
+);
+
+const robotCopy = import.meta.glob("../copy/robots/*.md", { eager: true });
+
+function robotContent(id) {
+  return robotCopy[`../copy/robots/${id}.md`]?.Content;
+}
+
+function robotImage(file) {
+  const match = robotImages[`../assets/images/seasons/biobuzz/robot/${file}`];
+  if (!match) throw new Error(`Robot image not found: src/assets/images/seasons/biobuzz/robot/${file}`);
+  return match.default;
+}
 ---
 
 <fieldset class="robot-switcher">
@@ -28,6 +46,26 @@ import robots from "../data/robots.yaml";
         <p class="robot-panel__status">{robot.status}</p>
         <h2>{robot.label}</h2>
         <p class="robot-panel__description">{robot.description}</p>
+        {(robot.image || robotContent(robot.id)) && (
+          <div class="robot-panel__body">
+            {robot.image && (
+              <div class="robot-panel__media">
+                <Image
+                  src={robotImage(robot.image.file)}
+                  alt={robot.image.alt}
+                  widths={[400, 640, 800, 1000]}
+                  sizes="(max-width: 800px) calc(100vw - 40px), 400px"
+                  format="webp"
+                  quality={82}
+                />
+              </div>
+            )}
+            {robotContent(robot.id) && (() => {
+              const Content = robotContent(robot.id);
+              return <article class="prose robot-panel__prose"><Content /></article>;
+            })()}
+          </div>
+        )}
       </section>
     ))}
   </div>
@@ -36,8 +74,8 @@ import robots from "../data/robots.yaml";
 <style>
   .robot-switcher {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: 860px;
+    /* Two 430px tabs; the third track lets the panel below use the full page width. */
+    grid-template-columns: repeat(2, minmax(0, 430px)) 1fr;
     margin: 0;
     padding: 0;
     border: 0;
@@ -118,6 +156,31 @@ import robots from "../data/robots.yaml";
   }
   .robot-panel h2 { font-size: clamp(1.8rem, 4vw, 2.8rem); }
   .robot-panel__description { max-width: 58ch; margin: 1rem 0 0; }
+  .robot-panel__body {
+    display: grid;
+    grid-template-columns: minmax(240px, 0.85fr) minmax(0, 1.15fr);
+    gap: clamp(1.5rem, 4vw, 2.5rem);
+    align-items: start;
+    margin-top: clamp(1.5rem, 3vw, 2rem);
+  }
+  .robot-panel__media {
+    position: sticky;
+    top: 100px;
+    overflow: hidden;
+    /* The CAD render is transparent with black parts, so keep a light
+       backdrop in both themes. */
+    background: radial-gradient(ellipse at center, #FFFFFF 0%, #EFEADC 75%);
+    border: 2px solid var(--ink);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+  }
+  .robot-panel__media img { display: block; width: 100%; height: auto; padding: 0.75rem; }
+  .robot-panel__prose :global(h2) { font-size: clamp(1.3rem, 2.4vw, 1.6rem); }
+  .robot-panel__prose :global(h2:first-child) { margin-top: 0; }
+  @media (max-width: 800px) {
+    .robot-panel__body { grid-template-columns: 1fr; }
+    .robot-panel__media { position: static; }
+  }
   #robot-a-team:checked ~ .robot-panels [data-robot="a-team"],
   #robot-b-team:checked ~ .robot-panels [data-robot="b-team"] {
     display: block;
